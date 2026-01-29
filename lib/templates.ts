@@ -1,6 +1,7 @@
 export function getTemplateIdSuffix(id: string) {
-  const isDev = process.env.NODE_ENV === 'development'
-  return isDev ? `${id}-dev` : id
+  // Use production template names in all environments
+  // Custom -dev templates require E2B CLI setup
+  return id
 }
 
 export function getTemplateId(id: string) {

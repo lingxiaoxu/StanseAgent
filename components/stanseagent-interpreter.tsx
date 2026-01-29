@@ -32,7 +32,7 @@ function LogsOutput({
   )
 }
 
-export function FragmentInterpreter({
+export function StanseAgentInterpreter({
   result,
 }: {
   result: ExecutionResultInterpreter

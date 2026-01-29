@@ -1,4 +1,3 @@
-import Logo from './logo'
 import { Avatar, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +23,7 @@ import {
 import { Session } from '@supabase/supabase-js'
 import { ArrowRight, LogOut, Trash, Undo } from 'lucide-react'
 import Link from 'next/link'
+import Image from 'next/image'
 
 export function NavBar({
   session,
@@ -48,15 +48,8 @@ export function NavBar({
     <nav className="w-full flex bg-background py-4">
       <div className="flex flex-1 items-center">
         <Link href="/" className="flex items-center gap-2" target="_blank">
-          <Logo width={24} height={24} />
-          <h1 className="whitespace-pre">Fragments by </h1>
-        </Link>
-        <Link
-          href="https://e2b.dev"
-          className="underline decoration-[rgba(229,123,0,.3)] decoration-2 text-[#ff8800]"
-          target="_blank"
-        >
-          E2B
+          <Image src="/stanseicon.png" alt="Stanse" width={24} height={24} />
+          <h1 className="whitespace-pre">StanseAgent</h1>
         </Link>
       </div>
       <div className="flex items-center gap-1 md:gap-4">
@@ -128,11 +121,11 @@ export function NavBar({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
-                  window.open('https://e2b.dev', '_blank')
+                  window.open('https://stanse.ai', '_blank')
                 }}
               >
-                <Logo className="mr-2 h-4 w-4 text-muted-foreground" />
-                About E2B
+                <Image src="/stanseicon.png" alt="Stanse" width={16} height={16} className="mr-2" />
+                About Stanse
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSocialClick('github')}>
                 <GitHubLogoIcon className="mr-2 h-4 w-4 text-muted-foreground" />

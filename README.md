@@ -1,13 +1,8 @@
-![E2B Fragments Preview Light](/readme-assets/fragments-light.png#gh-light-mode-only)
-![E2B Fragments Preview Dark](/readme-assets/fragments-dark.png#gh-dark-mode-only)
+# StanseAgent
 
-# Fragments by E2B
-
-This is an open-source version of apps like [Anthropic's Claude Artifacts](https://www.anthropic.com/news/claude-3-5-sonnet), Vercel [v0](https://v0.dev), or [GPT Engineer](https://gptengineer.app).
+AI-powered code generation agent for the Stanse project.
 
 Powered by the [E2B SDK](https://github.com/e2b-dev/code-interpreter).
-
-[→ Try on fragments.e2b.dev](https://fragments.e2b.dev)
 
 ## Features
 
@@ -50,7 +45,7 @@ Powered by the [E2B SDK](https://github.com/e2b-dev/code-interpreter).
 In your terminal:
 
 ```
-git clone https://github.com/e2b-dev/fragments.git
+git clone https://github.com/lingxiaoxu/stanse.git
 ```
 
 ### 2. Install the dependencies
@@ -58,7 +53,7 @@ git clone https://github.com/e2b-dev/fragments.git
 Enter the repository:
 
 ```
-cd fragments
+cd stanse
 ```
 
 Run the following to install the required dependencies:

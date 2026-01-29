@@ -10,7 +10,7 @@ import {
 import { Download, FileText } from 'lucide-react'
 import { useState } from 'react'
 
-export function FragmentCode({
+export function StanseAgentCode({
   files,
 }: {
   files: { name: string; content: string }[]

@@ -3,7 +3,7 @@ import { Duration } from '@/lib/duration'
 import { getModelClient, LLMModel, LLMModelConfig } from '@/lib/models'
 import { applyPatch } from '@/lib/morph'
 import ratelimit from '@/lib/ratelimit'
-import { FragmentSchema, morphEditSchema, MorphEditSchema } from '@/lib/schema'
+import { StanseAgentSchema, morphEditSchema, MorphEditSchema } from '@/lib/schema'
 import { generateObject, LanguageModel, CoreMessage } from 'ai'
 
 export const maxDuration = 300
@@ -22,12 +22,12 @@ export async function POST(req: Request) {
     messages,
     model,
     config,
-    currentFragment,
+    currentStanseAgent,
   }: {
     messages: CoreMessage[]
     model: LLMModel
     config: LLMModelConfig
-    currentFragment: FragmentSchema
+    currentStanseAgent: StanseAgentSchema
   } = await req.json()
 
   // Rate limiting (same as chat route)
@@ -47,54 +47,72 @@ export async function POST(req: Request) {
   const modelClient = getModelClient(model, config)
 
   try {
-    const contextualSystemPrompt = `You are a code editor. Generate a JSON response with exactly these fields:
+    const contextualSystemPrompt = `You are modifying Python code. Output JSON with the "edit" field containing the modified code.
 
+FILE: ${currentStanseAgent.file_path}
+
+CURRENT CODE:
+\`\`\`
+${currentStanseAgent.code}
+\`\`\`
+
+OUTPUT JSON FORMAT:
 {
-  "commentary": "Explain what changes you are making",
-  "instruction": "One line description of the change", 
-  "edit": "The code changes with // ... existing code ... for unchanged parts",
-  "file_path": "${currentFragment.file_path}"
+  "edit": "<your modified Python code here>",
+  "commentary": "what you changed",
+  "instruction": "one line summary",
+  "new_dependencies": ["new_package"]
 }
 
-Current file: ${currentFragment.file_path}
-Current code:
-\`\`\`
-${currentFragment.code}
-\`\`\`
-
-`
+The "edit" field MUST contain the modified Python code. Use "# ... existing code ..." to mark unchanged sections.`
 
     const result = await generateObject({
       model: modelClient as LanguageModel,
       system: contextualSystemPrompt,
       messages,
       schema: morphEditSchema,
-      maxRetries: 0,
+      maxRetries: 2,
+      maxTokens: 16384,
       ...modelParams,
     })
 
     const editInstructions = result.object
 
+    // Validate edit field exists
+    if (!editInstructions.edit) {
+      throw new Error('AI did not return the required "edit" field with code changes')
+    }
+
     // Apply edits using Morph
     const morphResult = await applyPatch({
-      targetFile: currentFragment.file_path,
-      instructions: editInstructions.instruction,
-      initialCode: currentFragment.code,
+      targetFile: currentStanseAgent.file_path,
+      instructions: editInstructions.instruction || 'Apply changes',
+      initialCode: currentStanseAgent.code,
       codeEdit: editInstructions.edit,
     })
 
-    // Return updated fragment in standard format
-    const updatedFragment: FragmentSchema = {
-      ...currentFragment,
+    // Merge new dependencies with existing ones
+    const existingDeps = currentStanseAgent.additional_dependencies || []
+    const newDeps = editInstructions.new_dependencies || []
+    const mergedDeps = Array.from(new Set([...existingDeps, ...newDeps]))
+
+    // Return updated stanseAgent in standard format
+    const updatedStanseAgent: StanseAgentSchema = {
+      ...currentStanseAgent,
       code: morphResult.code,
-      commentary: editInstructions.commentary,
+      commentary: editInstructions.commentary || 'Code modified',
+      additional_dependencies: mergedDeps,
+      has_additional_dependencies: mergedDeps.length > 0,
+      install_dependencies_command: mergedDeps.length > 0
+        ? `pip install ${mergedDeps.join(' ')}`
+        : currentStanseAgent.install_dependencies_command,
     }
 
     // Create a streaming response that matches the AI SDK format
     const encoder = new TextEncoder()
     const stream = new ReadableStream({
       start(controller) {
-        const json = JSON.stringify(updatedFragment)
+        const json = JSON.stringify(updatedStanseAgent)
         controller.enqueue(encoder.encode(json))
         controller.close()
       },

@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth'
 import { Message, toAISDKMessages, toMessageImage } from '@/lib/messages'
 import { LLMModelConfig } from '@/lib/models'
 import modelsList from '@/lib/models.json'
-import { FragmentSchema, fragmentSchema as schema } from '@/lib/schema'
+import { StanseAgentSchema, stanseAgentSchema as schema } from '@/lib/schema'
 import { supabase } from '@/lib/supabase'
 import templates from '@/lib/templates'
 import { ExecutionResult } from '@/lib/types'
@@ -39,8 +39,8 @@ export default function Home() {
 
   const [result, setResult] = useState<ExecutionResult>()
   const [messages, setMessages] = useState<Message[]>([])
-  const [fragment, setFragment] = useState<DeepPartial<FragmentSchema>>()
-  const [currentTab, setCurrentTab] = useState<'code' | 'fragment'>('code')
+  const [stanseAgent, setStanseAgent] = useState<DeepPartial<StanseAgentSchema>>()
+  const [currentTab, setCurrentTab] = useState<'code' | 'stanseAgent'>('code')
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const [isAuthDialogOpen, setAuthDialog] = useState(false)
   const [authView, setAuthView] = useState<ViewType>('sign_in')
@@ -72,6 +72,7 @@ export default function Home() {
     if (languageModel.model && !filteredModels.find((m) => m.id === languageModel.model)) {
       setLanguageModel({ ...languageModel, model: defaultModel.id })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [languageModel.model])
   const currentTemplate =
     selectedTemplate === 'auto'
@@ -79,9 +80,9 @@ export default function Home() {
       : { [selectedTemplate]: templates[selectedTemplate] }
   const lastMessage = messages[messages.length - 1]
 
-  // Determine which API to use based on morph toggle and existing fragment
+  // Determine which API to use based on morph toggle and existing stanseAgent
   const shouldUseMorph =
-    useMorphApply && fragment && fragment.code && fragment.file_path
+    useMorphApply && stanseAgent && stanseAgent.code && stanseAgent.file_path
   const apiEndpoint = shouldUseMorph ? '/api/morph-chat' : '/api/chat'
 
   const { object, submit, isLoading, stop, error } = useObject({
@@ -95,41 +96,48 @@ export default function Home() {
 
       setErrorMessage(error.message)
     },
-    onFinish: async ({ object: fragment, error }) => {
-      if (!error) {
-        // send it to /api/sandbox
-        console.log('fragment', fragment)
-        setIsPreviewLoading(true)
-        posthog.capture('fragment_generated', {
-          template: fragment?.template,
-        })
-
-        const response = await fetch('/api/sandbox', {
-          method: 'POST',
-          body: JSON.stringify({
-            fragment,
-            userID: session?.user?.id,
-            teamID: userTeam?.id,
-            accessToken: session?.access_token,
-          }),
-        })
-
-        const result = await response.json()
-        console.log('result', result)
-        posthog.capture('sandbox_created', { url: result.url })
-
-        setResult(result)
-        setCurrentPreview({ fragment, result })
-        setMessage({ result })
-        setCurrentTab('fragment')
-        setIsPreviewLoading(false)
+    onFinish: async ({ object: generatedAgent, error }) => {
+      console.log('onFinish called', { generatedAgent, error })
+      if (error) {
+        console.error('onFinish error:', error)
+        return
       }
+      if (!generatedAgent) {
+        console.error('onFinish: generatedAgent is null/undefined')
+        return
+      }
+      // send it to /api/sandbox
+      console.log('generatedAgent', generatedAgent)
+      setIsPreviewLoading(true)
+      posthog.capture('stanseAgent_generated', {
+        template: generatedAgent?.template,
+      })
+
+      const response = await fetch('/api/sandbox', {
+        method: 'POST',
+        body: JSON.stringify({
+          stanseAgent: generatedAgent,
+          userID: session?.user?.id,
+          teamID: userTeam?.id,
+          accessToken: session?.access_token,
+        }),
+      })
+
+      const result = await response.json()
+      console.log('result', result)
+      posthog.capture('sandbox_created', { url: result.url })
+
+      setResult(result)
+      setCurrentPreview({ stanseAgent: generatedAgent, result })
+      setMessage({ result })
+      setCurrentTab('stanseAgent')
+      setIsPreviewLoading(false)
     },
   })
 
   useEffect(() => {
     if (object) {
-      setFragment(object)
+      setStanseAgent(object)
       const content: Message['content'] = [
         { type: 'text', text: object.commentary || '' },
         { type: 'code', text: object.code || '' },
@@ -150,10 +158,12 @@ export default function Home() {
         })
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [object])
 
   useEffect(() => {
     if (error) stop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error])
 
   function setMessage(message: Partial<Message>, index?: number) {
@@ -168,6 +178,13 @@ export default function Home() {
     })
   }
 
+  // Base app keywords for direct template loading
+  const BASE_APP_KEYWORDS = ['base app', 'base template', 'firebase base', '一样的app', '基础模板', '同样的']
+
+  function isBaseAppRequest(text: string): boolean {
+    return BASE_APP_KEYWORDS.some(keyword => text.toLowerCase().includes(keyword.toLowerCase()))
+  }
+
   async function handleSubmitAuth(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -177,6 +194,61 @@ export default function Home() {
 
     if (isLoading) {
       stop()
+    }
+
+    // Check if user is requesting the base app
+    if (isBaseAppRequest(chatInput)) {
+      try {
+        // Add user message
+        addMessage({ role: 'user', content: [{ type: 'text', text: chatInput }] })
+        setChatInput('')
+        setCurrentTab('code')
+
+        // Fetch base app template
+        const response = await fetch('/api/base-app')
+        const baseStanseAgent = await response.json()
+        setStanseAgent(baseStanseAgent)
+
+        // Add assistant message with code
+        addMessage({
+          role: 'assistant',
+          content: [
+            { type: 'text', text: baseStanseAgent.commentary },
+            { type: 'code', text: baseStanseAgent.code },
+          ],
+          object: baseStanseAgent,
+        })
+
+        // Trigger sandbox creation (same as onFinish does)
+        setIsPreviewLoading(true)
+        posthog.capture('stanseAgent_generated', {
+          template: baseStanseAgent.template,
+        })
+
+        const sandboxResponse = await fetch('/api/sandbox', {
+          method: 'POST',
+          body: JSON.stringify({
+            stanseAgent: baseStanseAgent,
+            userID: session?.user?.id,
+            teamID: userTeam?.id,
+            accessToken: session?.access_token,
+          }),
+        })
+
+        const sandboxResult = await sandboxResponse.json()
+        console.log('Base app sandbox result:', sandboxResult)
+        posthog.capture('sandbox_created', { url: sandboxResult.url })
+
+        setResult(sandboxResult)
+        setCurrentPreview({ stanseAgent: baseStanseAgent, result: sandboxResult })
+        setMessage({ result: sandboxResult })
+        setCurrentTab('stanseAgent')
+        setIsPreviewLoading(false)
+        return
+      } catch (error) {
+        console.error('Failed to load base app:', error)
+        setIsPreviewLoading(false)
+      }
     }
 
     const content: Message['content'] = [{ type: 'text', text: chatInput }]
@@ -200,7 +272,7 @@ export default function Home() {
       template: currentTemplate,
       model: currentModel,
       config: languageModel,
-      ...(shouldUseMorph && fragment ? { currentFragment: fragment } : {}),
+      ...(shouldUseMorph && stanseAgent ? { currentStanseAgent: stanseAgent } : {}),
     })
 
     setChatInput('')
@@ -221,7 +293,7 @@ export default function Home() {
       template: currentTemplate,
       model: currentModel,
       config: languageModel,
-      ...(shouldUseMorph && fragment ? { currentFragment: fragment } : {}),
+      ...(shouldUseMorph && stanseAgent ? { currentStanseAgent: stanseAgent } : {}),
     })
   }
 
@@ -250,11 +322,11 @@ export default function Home() {
 
   function handleSocialClick(target: 'github' | 'x' | 'discord') {
     if (target === 'github') {
-      window.open('https://github.com/e2b-dev/fragments', '_blank')
+      window.open('https://github.com/lingxaoxu/stanse', '_blank')
     } else if (target === 'x') {
-      window.open('https://x.com/e2b', '_blank')
+      window.open('https://x.com/SomeoPark', '_blank')
     } else if (target === 'discord') {
-      window.open('https://discord.gg/e2b', '_blank')
+      window.open('https://discord.gg/SomeoPark', '_blank')
     }
 
     posthog.capture(`${target}_click`)
@@ -265,23 +337,23 @@ export default function Home() {
     setChatInput('')
     setFiles([])
     setMessages([])
-    setFragment(undefined)
+    setStanseAgent(undefined)
     setResult(undefined)
     setCurrentTab('code')
     setIsPreviewLoading(false)
   }
 
   function setCurrentPreview(preview: {
-    fragment: DeepPartial<FragmentSchema> | undefined
+    stanseAgent: DeepPartial<StanseAgentSchema> | undefined
     result: ExecutionResult | undefined
   }) {
-    setFragment(preview.fragment)
+    setStanseAgent(preview.stanseAgent)
     setResult(preview.result)
   }
 
   function handleUndo() {
     setMessages((previousMessages) => [...previousMessages.slice(0, -2)])
-    setCurrentPreview({ fragment: undefined, result: undefined })
+    setCurrentPreview({ stanseAgent: undefined, result: undefined })
   }
 
   return (
@@ -296,7 +368,7 @@ export default function Home() {
       )}
       <div className="grid w-full md:grid-cols-2">
         <div
-          className={`flex flex-col w-full max-h-full max-w-[800px] mx-auto px-4 overflow-auto ${fragment ? 'col-span-1' : 'col-span-2'}`}
+          className={`flex flex-col w-full max-h-full max-w-[800px] mx-auto px-4 overflow-auto ${stanseAgent ? 'col-span-1' : 'col-span-2'}`}
         >
           <NavBar
             session={session}
@@ -352,9 +424,9 @@ export default function Home() {
           onSelectedTabChange={setCurrentTab}
           isChatLoading={isLoading}
           isPreviewLoading={isPreviewLoading}
-          fragment={fragment}
+          stanseAgent={stanseAgent}
           result={result as ExecutionResult}
-          onClose={() => setFragment(undefined)}
+          onClose={() => setStanseAgent(undefined)}
         />
       </div>
     </main>

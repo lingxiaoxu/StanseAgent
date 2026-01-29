@@ -1,10 +1,10 @@
-export type LogoStyle = 'e2b' | 'fragments'
+export type LogoStyle = 'e2b' | 'stanseagent'
 
 export default function Logo({
   style = 'e2b',
   ...props
 }: { style?: LogoStyle } & React.SVGProps<SVGSVGElement>) {
-  return style === 'fragments' ? (
+  return style === 'stanseagent' ? (
     <svg
       {...props}
       viewBox="0 0 232 232"

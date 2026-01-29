@@ -34,3 +34,23 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Firebase credentials and service account keys
+*-firebase-adminsdk-*.json
+*serviceaccount*.json
+*credentials*.json
+
+# Keep necessary JSON files
+!package.json
+!package-lock.json
+!tsconfig.json
+!components.json
+!lib/models.json
+!.eslintrc.json
+
+# Additional sensitive files
+*.key
+*.secret
+.env
+.env.*
+!.env.template

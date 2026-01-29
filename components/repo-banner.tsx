@@ -1,17 +1,17 @@
-import { GitHubIcon } from './icons'
 import { Separator } from './ui/separator'
 import { cn } from '@/lib/utils'
-import { StarFilledIcon } from '@radix-ui/react-icons'
+import { ExternalLinkIcon } from '@radix-ui/react-icons'
+import Image from 'next/image'
 
-const REPO_URL = 'https://github.com/e2b-dev/fragments'
+const STANSE_URL = 'https://stanse.ai'
 
 export function RepoBanner({ className }: { className?: string }) {
   return (
     <a
-      href={REPO_URL}
+      href={STANSE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`View Fragments repository on GitHub`}
+      aria-label={`Visit Stanse.ai`}
       className={cn(
         'bg-background overflow-hidden px-3 py-1 rounded-t-2xl',
         'gap-2 flex items-center border border-b-0',
@@ -20,23 +20,23 @@ export function RepoBanner({ className }: { className?: string }) {
         className,
       )}
     >
-      <GitHubIcon className="w-4 h-4" aria-hidden="true" />
+      <Image src="/stanseicon.png" alt="Stanse" width={16} height={16} />
       <Separator
         orientation="vertical"
         className="h-6 bg-[hsl(var(--border))]"
         aria-hidden="true"
       />
       <p className="text-sm font-medium text-foreground tracking-wide">
-        Star on GitHub
+        Stanse.ai
       </p>
       <div
         className="flex items-center gap-1 text-foreground/80"
         role="status"
         aria-live="polite"
       >
-        <StarFilledIcon
+        <ExternalLinkIcon
           className="w-4 h-4 transition-transform group-hover:text-[#e4b340] duration-200 ease-in-out"
-          aria-label="GitHub stars"
+          aria-label="Visit Stanse.ai"
         />
       </div>
     </a>

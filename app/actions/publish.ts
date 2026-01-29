@@ -37,7 +37,7 @@ export async function publish(
 
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
     const id = nanoid()
-    await kv.set(`fragment:${id}`, url, { px: expiration })
+    await kv.set(`stanseAgent:${id}`, url, { px: expiration })
 
     return {
       url: process.env.NEXT_PUBLIC_SITE_URL

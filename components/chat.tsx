@@ -1,5 +1,5 @@
 import { Message } from '@/lib/messages'
-import { FragmentSchema } from '@/lib/schema'
+import { StanseAgentSchema } from '@/lib/schema'
 import { ExecutionResult } from '@/lib/types'
 import { DeepPartial } from 'ai'
 import { LoaderIcon, Terminal } from 'lucide-react'
@@ -13,16 +13,17 @@ export function Chat({
   messages: Message[]
   isLoading: boolean
   setCurrentPreview: (preview: {
-    fragment: DeepPartial<FragmentSchema> | undefined
+    stanseAgent: DeepPartial<StanseAgentSchema> | undefined
     result: ExecutionResult | undefined
   }) => void
 }) {
+  const messagesJson = JSON.stringify(messages)
   useEffect(() => {
     const chatContainer = document.getElementById('chat-container')
     if (chatContainer) {
       chatContainer.scrollTop = chatContainer.scrollHeight
     }
-  }, [JSON.stringify(messages)])
+  }, [messagesJson])
 
   return (
     <div
@@ -43,7 +44,7 @@ export function Chat({
                 <img
                   key={id}
                   src={content.image}
-                  alt="fragment"
+                  alt="stanseAgent"
                   className="mr-2 inline-block w-12 h-12 object-cover rounded-lg bg-white mb-2"
                 />
               )
@@ -53,7 +54,7 @@ export function Chat({
             <div
               onClick={() =>
                 setCurrentPreview({
-                  fragment: message.object,
+                  stanseAgent: message.object,
                   result: message.result,
                 })
               }
@@ -67,7 +68,7 @@ export function Chat({
                   {message.object.title}
                 </span>
                 <span className="font-sans text-sm text-muted-foreground">
-                  Click to see fragment
+                  Click to see preview
                 </span>
               </div>
             </div>

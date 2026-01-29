@@ -1,6 +1,6 @@
 import { DeployDialog } from './deploy-dialog'
-import { FragmentCode } from './fragment-code'
-import { FragmentPreview } from './fragment-preview'
+import { StanseAgentCode } from './stanseagent-code'
+import { StanseAgentPreview } from './stanseagent-preview'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -9,7 +9,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { FragmentSchema } from '@/lib/schema'
+import { StanseAgentSchema } from '@/lib/schema'
 import { getTemplateId } from '@/lib/templates'
 import { ExecutionResult, ExecutionResultWeb } from '@/lib/types'
 import { DeepPartial } from 'ai'
@@ -23,21 +23,21 @@ export function Preview({
   onSelectedTabChange,
   isChatLoading,
   isPreviewLoading,
-  fragment,
+  stanseAgent,
   result,
   onClose,
 }: {
   teamID: string | undefined
   accessToken: string | undefined
-  selectedTab: 'code' | 'fragment'
-  onSelectedTabChange: Dispatch<SetStateAction<'code' | 'fragment'>>
+  selectedTab: 'code' | 'stanseAgent'
+  onSelectedTabChange: Dispatch<SetStateAction<'code' | 'stanseAgent'>>
   isChatLoading: boolean
   isPreviewLoading: boolean
-  fragment?: DeepPartial<FragmentSchema>
+  stanseAgent?: DeepPartial<StanseAgentSchema>
   result?: ExecutionResult
   onClose: () => void
 }) {
-  if (!fragment) {
+  if (!stanseAgent) {
     return null
   }
 
@@ -50,7 +50,7 @@ export function Preview({
       <Tabs
         value={selectedTab}
         onValueChange={(value) =>
-          onSelectedTabChange(value as 'code' | 'fragment')
+          onSelectedTabChange(value as 'code' | 'stanseAgent')
         }
         className="h-full flex flex-col items-start justify-start"
       >
@@ -87,7 +87,7 @@ export function Preview({
               <TabsTrigger
                 disabled={!result}
                 className="font-normal text-xs py-1 px-2 gap-1 flex items-center"
-                value="fragment"
+                value="stanseAgent"
               >
                 Preview
                 {isPreviewLoading && (
@@ -112,22 +112,22 @@ export function Preview({
             </div>
           )}
         </div>
-        {fragment && (
+        {stanseAgent && (
           <div className="overflow-y-auto w-full h-full">
             <TabsContent value="code" className="h-full">
-              {fragment.code && fragment.file_path && (
-                <FragmentCode
+              {stanseAgent.code && stanseAgent.file_path && (
+                <StanseAgentCode
                   files={[
                     {
-                      name: fragment.file_path,
-                      content: fragment.code,
+                      name: stanseAgent.file_path,
+                      content: stanseAgent.code,
                     },
                   ]}
                 />
               )}
             </TabsContent>
-            <TabsContent value="fragment" className="h-full">
-              {result && <FragmentPreview result={result as ExecutionResult} />}
+            <TabsContent value="stanseAgent" className="h-full">
+              {result && <StanseAgentPreview result={result as ExecutionResult} />}
             </TabsContent>
           </div>
         )}
