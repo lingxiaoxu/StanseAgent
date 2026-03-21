@@ -1,4 +1,4 @@
-import { Templates, templatesToPrompt } from '@/lib/templates'
+import templates, { Templates, templatesToPrompt } from '@/lib/templates'
 
 // Firebase/Database configuration for StanseProject
 const FIREBASE_CONFIG = {
@@ -112,7 +112,7 @@ Always include: firebase-admin
 Install command: pip install firebase-admin
 `
 
-export function toPrompt(template: Templates) {
+export function toPrompt(_template?: string | Templates) {
   return `
     You are a skilled software engineer working on the StanseProject.
     You do not make mistakes.
@@ -125,7 +125,7 @@ export function toPrompt(template: Templates) {
     ${FIREBASE_BASE_TEMPLATE}
 
     You can use one of the following templates:
-    ${templatesToPrompt(template)}
+    ${templatesToPrompt(templates)}
 
     ## BASE APP ARCHITECTURE
 

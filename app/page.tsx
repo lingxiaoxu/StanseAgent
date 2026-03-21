@@ -106,6 +106,13 @@ export default function Home() {
         console.error('onFinish: generatedAgent is null/undefined')
         return
       }
+
+      // Skip sandbox for chat-only responses (no code to run)
+      if (generatedAgent.template === 'chat-response') {
+        console.log('Chat response - skipping sandbox')
+        return
+      }
+
       // send it to /api/sandbox
       console.log('generatedAgent', generatedAgent)
       setIsPreviewLoading(true)

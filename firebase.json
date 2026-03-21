@@ -2,31 +2,15 @@
   "hosting": [
     {
       "target": "stanseagent",
-      "source": ".",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "frameworksBackend": {
-        "region": "us-central1"
-      }
+      "public": ".firebase/stanseagent/hosting",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [{ "source": "**", "run": { "serviceId": "ssrstanseagent", "region": "us-central1" } }]
     },
     {
       "target": "stanseproject",
       "public": "public-redirect",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "redirects": [
-        {
-          "source": "**",
-          "destination": "https://stanseagent.web.app",
-          "type": 301
-        }
-      ]
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
     }
   ]
 }

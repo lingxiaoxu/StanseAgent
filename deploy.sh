@@ -1,27 +1,57 @@
 #!/bin/bash
 
-echo "Deploying to Firebase..."
+echo "=== Step 1: Deploy functions (with frameworksBackend config) ==="
 
-# 部署到 Firebase (包括 functions)
-firebase deploy
+# Temporarily use frameworksBackend config for function build+deploy
+cat > firebase.json << 'FUNC_EOF'
+{
+  "hosting": [
+    {
+      "target": "stanseagent",
+      "source": ".",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "frameworksBackend": { "region": "us-central1" }
+    },
+    {
+      "target": "stanseproject",
+      "public": "public-redirect",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
+    }
+  ]
+}
+FUNC_EOF
+
+firebase deploy --only functions
+echo ""
+echo "Functions deployed!"
 
 echo ""
-echo "Firebase deployment complete!"
+echo "=== Step 2: Deploy hosting (with rewrite to Cloud Run) ==="
+
+# Switch to manual rewrite config for hosting
+cat > firebase.json << 'HOST_EOF'
+{
+  "hosting": [
+    {
+      "target": "stanseagent",
+      "public": ".firebase/stanseagent/hosting",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [{ "source": "**", "run": { "serviceId": "ssrstanseagent", "region": "us-central1" } }]
+    },
+    {
+      "target": "stanseproject",
+      "public": "public-redirect",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
+    }
+  ]
+}
+HOST_EOF
+
+firebase deploy --only hosting
 echo ""
-echo "Updating Cloud Run settings (timeout + env vars)..."
-
-# 从 .env.local 读取 API keys
-ANTHROPIC_KEY=$(grep "^ANTHROPIC_API_KEY=" .env.local | cut -d'=' -f2)
-GOOGLE_KEY=$(grep "^GOOGLE_AI_API_KEY=" .env.local | cut -d'=' -f2)
-E2B_KEY=$(grep "^E2B_API_KEY=" .env.local | cut -d'=' -f2)
-MORPH_KEY=$(grep "^MORPH_API_KEY=" .env.local | cut -d'=' -f2)
-
-# 更新 Cloud Run 服务的超时时间和环境变量
-gcloud run services update ssrstanseagent \
-  --region=us-central1 \
-  --project=stanseproject \
-  --timeout=300 \
-  --update-env-vars="ANTHROPIC_API_KEY=${ANTHROPIC_KEY},GOOGLE_AI_API_KEY=${GOOGLE_KEY},E2B_API_KEY=${E2B_KEY},MORPH_API_KEY=${MORPH_KEY}"
+echo "Hosting deployed!"
 
 echo ""
-echo "All done! Cloud Run timeout set to 300s and API keys configured."
+echo "=== All done! ==="
