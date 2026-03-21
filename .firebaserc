@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "stanseproject"
+  },
+  "targets": {
+    "stanseproject": {
+      "hosting": {
+        "stanseagent": [
+          "stanseagent"
+        ],
+        "stanseproject": [
+          "stanseproject"
+        ]
+      }
+    }
+  }
+}

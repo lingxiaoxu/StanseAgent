@@ -119,6 +119,11 @@ export async function POST(req: Request) {
 
   // Standard mode - generate full code
   // For modifications, frontend should use /api/morph-chat with useMorphApply toggle
+
+  // Determine max tokens based on model (Haiku has 8192 limit)
+  const isHaikuModel = model.id.includes('haiku')
+  const defaultMaxTokens = isHaikuModel ? 8192 : 16000
+
   try {
     const stream = await streamObject({
       model: modelClient as LanguageModel,
@@ -126,7 +131,7 @@ export async function POST(req: Request) {
       system: toPrompt(template),
       messages,
       maxRetries: 0,
-      maxTokens: modelParams.maxTokens || 16000,
+      maxTokens: modelParams.maxTokens || defaultMaxTokens,
       ...modelParams,
     })
 

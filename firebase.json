@@ -1,0 +1,32 @@
+{
+  "hosting": [
+    {
+      "target": "stanseagent",
+      "source": ".",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "frameworksBackend": {
+        "region": "us-central1"
+      }
+    },
+    {
+      "target": "stanseproject",
+      "public": "public-redirect",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "redirects": [
+        {
+          "source": "**",
+          "destination": "https://stanseagent.web.app",
+          "type": 301
+        }
+      ]
+    }
+  ]
+}
