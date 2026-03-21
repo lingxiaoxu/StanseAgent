@@ -1,37 +1,17 @@
 #!/bin/bash
+set -e
 
-echo "=== Step 1: Deploy functions (with frameworksBackend config) ==="
+# StanseAgent Deploy Script
+#
+# Why two steps?
+# Firebase's Next.js frameworksBackend mode builds the app and deploys the
+# Cloud Run function, but hosting finalize always fails with:
+#   "Failed to replace Run service"
+# So we:
+#   1. Use frameworksBackend config → `firebase deploy` (function succeeds, hosting fails — expected)
+#   2. Switch to manual rewrite config → `firebase deploy --only hosting` (bypasses the bug)
 
-# Temporarily use frameworksBackend config for function build+deploy
-cat > firebase.json << 'FUNC_EOF'
-{
-  "hosting": [
-    {
-      "target": "stanseagent",
-      "source": ".",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-      "frameworksBackend": { "region": "us-central1" }
-    },
-    {
-      "target": "stanseproject",
-      "public": "public-redirect",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-      "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
-    }
-  ]
-}
-FUNC_EOF
-
-firebase deploy --only functions
-echo ""
-echo "Functions deployed!"
-
-echo ""
-echo "=== Step 2: Deploy hosting (with rewrite to Cloud Run) ==="
-
-# Switch to manual rewrite config for hosting
-cat > firebase.json << 'HOST_EOF'
-{
+REWRITE_CONFIG='{
   "hosting": [
     {
       "target": "stanseagent",
@@ -46,12 +26,47 @@ cat > firebase.json << 'HOST_EOF'
       "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
     }
   ]
+}'
+
+FRAMEWORKS_CONFIG='{
+  "hosting": [
+    {
+      "target": "stanseagent",
+      "source": ".",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "frameworksBackend": { "region": "us-central1" }
+    },
+    {
+      "target": "stanseproject",
+      "public": "public-redirect",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "redirects": [{ "source": "**", "destination": "https://stanseagent.web.app", "type": 301 }]
+    }
+  ]
+}'
+
+# Always restore rewrite config on exit (the config we want in the repo)
+restore_config() {
+  echo "$REWRITE_CONFIG" > firebase.json
 }
-HOST_EOF
+trap restore_config EXIT
+
+echo "=== Step 1: Build & deploy Cloud Run function ==="
+echo "$FRAMEWORKS_CONFIG" > firebase.json
+
+# Full deploy: function will succeed, hosting finalize will fail (expected)
+firebase deploy || true
+
+echo ""
+echo "Function deployed!"
+
+echo ""
+echo "=== Step 2: Deploy hosting with Cloud Run rewrite ==="
+echo "$REWRITE_CONFIG" > firebase.json
 
 firebase deploy --only hosting
-echo ""
-echo "Hosting deployed!"
 
 echo ""
 echo "=== All done! ==="
+echo "  stanseagent.web.app"
+echo "  stanseproject.web.app"
